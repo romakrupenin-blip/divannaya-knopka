@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b1d4a">
+<title>Кнопка капитана · Диванная битва</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b1d4a;color:#fff;font:600 18px/1.3 system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:16px;gap:12px;text-align:center}
+h1{margin:0;font-size:26px}
+#st{font-size:20px;min-height:2.6em;display:flex;align-items:center;justify-content:center}
+#bt{flex:1;width:min(88vw,70vh);max-height:min(88vw,70vh);aspect-ratio:1;border-radius:50%;border:10px solid #fff3;background:var(--c,#e8453c);color:#fff;font-family:inherit;font-weight:800;font-size:clamp(26px,8vw,52px);line-height:1.1;padding:10px;box-shadow:0 14px 0 #0006,0 0 0 0 #fff0;transition:transform .06s,filter .2s,box-shadow .2s;cursor:pointer}
+#bt:active,#bt.dn{transform:translateY(8px) scale(.98);box-shadow:0 6px 0 #0006}
+#bt.off{filter:grayscale(.85) brightness(.6)}
+#bt.win{box-shadow:0 14px 0 #0006,0 0 0 18px #ffd54f88;animation:pl 1s infinite alternate}
+@keyframes pl{to{box-shadow:0 14px 0 #0006,0 0 0 30px #ffd54f33}}
+#net{font-size:14px;opacity:.75}
+.t2{--c:#f5c84c} .t2 #bt{color:#3b2a00}
+</style>
+</head>
+<body>
+<main id="m">
+<h1 id="nm">Диванная битва</h1>
+<div id="st">Отсканируйте QR-код с экрана игры</div>
+<button id="bt" disabled>ЖМИ!</button>
+<div id="net">Подключение…</div>
+</main>
+<script src="mqtt.min.js"></script>
+<script>
+{
+let BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];try{const b=JSON.parse(localStorage.getItem('bz-brokers')||'null');if(Array.isArray(b)&&b.length)BROKERS=b}catch(e){}
+const h=decodeURIComponent(location.hash.slice(1)),mm=h.match(/^([a-z0-9]{4,20})-([12])$/);
+const $=id=>document.getElementById(id),bt=$('bt'),stx=$('st'),net=$('net'),nm=$('nm');
+let S={mode:'test',win:0,n:['Новогодние шалуны','Дерзкое оливье']},ac=null,last=0;
+function tone(f,d,t0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.0001,ac.currentTime+t0);g.gain.exponentialRampToValueAtTime(.25,ac.currentTime+t0+.01);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+t0+d);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t0);o.stop(ac.currentTime+t0+d+.05)}
+function unlock(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+if(!mm){net.textContent='';}else{
+ const room=mm[1],t=+mm[2],T='divbit/'+room;
+ if(t===2)document.body.classList.add('t2');
+ bt.disabled=false;
+ const draw=()=>{const me=S.n[t-1]||'',ot=S.n[2-t]||'';nm.textContent='Капитан «'+me+'»';bt.textContent=me?me.toUpperCase():'ЖМИ!';bt.classList.toggle('win',S.mode==='race'&&S.win===t);bt.classList.toggle('off',S.mode==='race'&&S.win&&S.win!==t);
+  stx.textContent=S.mode==='test'?'Проверка кнопок: нажмите, на экране должен прозвучать сигнал':S.win===t?'🎉 Вы нажали первыми!':S.win?'Первыми успели «'+ot+'»':'Жмите, как только ведущий скажет!'};
+ draw();
+ const cid='cap'+t+'_'+Math.random().toString(36).slice(2,9);
+ const cl=BROKERS.map(u=>{const c=mqtt.connect(u,{clientId:cid+u.length,clean:true,reconnectPeriod:2000,connectTimeout:8000,keepalive:20});
+  c.on('connect',()=>{c.subscribe(T+'/s');c.publish(T+'/p',JSON.stringify({k:'hi',t,id:cid+Date.now()}));upd()});
+  c.on('close',upd);c.on('offline',upd);
+  c.on('message',(tp,m)=>{try{const d=JSON.parse(m.toString());if(d&&d.mode){S=d;draw()}}catch(e){}});return c});
+ function upd(){const n=cl.filter(c=>c.connected).length;net.textContent=n?'✅ На связи с игрой':'⚠️ Нет связи — проверьте интернет';}
+ setInterval(()=>{const id=cid+'h'+Date.now();cl.forEach(c=>c.connected&&c.publish(T+'/p',JSON.stringify({k:'hi',t,id})))},20000);
+ const press=e=>{e.preventDefault();unlock();const now=Date.now();if(now-last<350)return;last=now;
+  const id=cid+'p'+now,msg=JSON.stringify({k:'press',t,id});cl.forEach(c=>c.connected&&c.publish(T+'/p',msg));
+  bt.classList.add('dn');setTimeout(()=>bt.classList.remove('dn'),120);tone(t===1?880:660,.15,0);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}};
+ bt.addEventListener('pointerdown',press);
+ document.addEventListener('touchstart',unlock,{passive:true});
+ const wl=()=>{try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}};wl();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wl()});
+}
+}
+</script>
+</body>
+</html>
