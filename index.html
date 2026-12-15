@@ -29,6 +29,10 @@ h1{margin:0;font-size:26px}
 </main>
 <script src="mqtt.min.js"></script>
 <script>
+function localClient(url){const h={};let ws;const c={connected:false,ip:'',port:'',on(e,f){(h[e]=h[e]||[]).push(f);return c},publish(t,d,o){if(ws&&ws.readyState===1)ws.send(JSON.stringify({op:'pub',topic:t,data:String(d),retain:!!(o&&o.retain)}))},subscribe(){}};
+const emit=(e,...a)=>(h[e]||[]).forEach(f=>{try{f(...a)}catch(x){}});
+function go(){try{ws=new WebSocket(url)}catch(x){setTimeout(go,1500);return}ws.onopen=()=>{c.connected=true;emit('connect')};ws.onclose=()=>{c.connected=false;emit('close');setTimeout(go,1500)};ws.onerror=()=>{};ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.op==='msg')emit('message',m.topic,m.data);else if(m.op==='hello'){c.ip=m.ip;c.port=m.port;emit('hello',m)}}}
+go();return c}
 {
 let BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];try{const b=JSON.parse(localStorage.getItem('bz-brokers')||'null');if(Array.isArray(b)&&b.length)BROKERS=b}catch(e){}
 const h=decodeURIComponent(location.hash.slice(1)),mm=h.match(/^([a-z0-9]{4,20})-([12])$/);
@@ -44,11 +48,12 @@ if(!mm){net.textContent='';}else{
   stx.textContent=S.mode==='test'?'Проверка кнопок: нажмите, на экране должен прозвучать сигнал':S.win===t?'🎉 Вы нажали первыми!':S.win?'Первыми успели «'+ot+'»':'Жмите, как только ведущий скажет!'};
  draw();
  const cid='cap'+t+'_'+Math.random().toString(36).slice(2,9);
- const cl=BROKERS.map(u=>{const c=mqtt.connect(u,{clientId:cid+u.length,clean:true,reconnectPeriod:2000,connectTimeout:8000,keepalive:20});
+ const LOCAL=location.protocol==='http:'&&location.pathname==='/c';
+ const cl=(LOCAL?['ws://'+location.host+'/ws']:BROKERS).map(u=>{const c=LOCAL?localClient(u):mqtt.connect(u,{clientId:cid+u.length,clean:true,reconnectPeriod:2000,connectTimeout:8000,keepalive:20});
   c.on('connect',()=>{c.subscribe(T+'/s');c.publish(T+'/p',JSON.stringify({k:'hi',t,id:cid+Date.now()}));upd()});
   c.on('close',upd);c.on('offline',upd);
   c.on('message',(tp,m)=>{try{const d=JSON.parse(m.toString());if(d&&d.mode){S=d;draw()}}catch(e){}});return c});
- function upd(){const n=cl.filter(c=>c.connected).length;net.textContent=n?'✅ На связи с игрой':'⚠️ Нет связи — проверьте интернет';}
+ function upd(){const n=cl.filter(c=>c.connected).length;net.textContent=n?'✅ На связи с игрой':(LOCAL?'⚠️ Нет связи с телефоном ведущего — проверьте Wi-Fi':'⚠️ Нет связи — проверьте интернет');}
  setInterval(()=>{const id=cid+'h'+Date.now();cl.forEach(c=>c.connected&&c.publish(T+'/p',JSON.stringify({k:'hi',t,id})))},20000);
  const press=e=>{e.preventDefault();unlock();const now=Date.now();if(now-last<350)return;last=now;
   const id=cid+'p'+now,msg=JSON.stringify({k:'press',t,id});cl.forEach(c=>c.connected&&c.publish(T+'/p',msg));
