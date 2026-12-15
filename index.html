@@ -35,7 +35,13 @@ body.panel #bt{display:none}body.panel #pn{display:flex}
 .wrow{display:flex;gap:8px;width:min(94vw,560px)}.wrow input{flex:1;min-width:0;font:inherit;font-size:24px;padding:10px 12px;border-radius:14px;border:3px solid #fff6;background:#fff;color:#1a1a1a;text-transform:lowercase}
 .wrow button{font:inherit;font-weight:800;font-size:22px;padding:0 16px;border-radius:14px;border:0;background:#2e7d32;color:#fff}
 .wl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:min(94vw,560px);max-height:34vh;overflow:auto}.wl span{background:#ffffff22;border-radius:10px;padding:4px 8px;font-size:17px}.wl span i{font-style:normal;opacity:.6;margin-left:6px}
-.wtm{font-size:22px;font-weight:900}body.panel main{justify-content:flex-start}#pn.top{justify-content:flex-start;padding-top:6px}
+.wtm{font-size:22px;font-weight:900}
+.mq{font-size:clamp(15px,4.2vw,20px);font-weight:600;width:min(94vw,560px);opacity:.95}
+.mo{display:grid;gap:8px;width:min(94vw,560px)}.mo button{font:inherit;text-align:left;font-size:clamp(16px,4.6vw,22px);padding:12px 14px;border-radius:14px;border:3px solid #fff5;background:#1d3f8f;color:#fff;display:flex;gap:10px;align-items:center}
+.mo button b{flex:none;width:1.6em;height:1.6em;border-radius:50%;background:#ffd54f;color:#1a1a1a;display:flex;align-items:center;justify-content:center}
+.mo button.sel{background:#7b1fa2;border-color:#fff}.mo button.gone{opacity:.15}.mo button.ok{background:#2e7d32;border-color:#b9f6ca}.mo button.bad{background:#b71c1c}
+.mo button:disabled{color:#fff}.ml{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(94vw,560px)}.ml button{font:inherit;font-size:14px;padding:8px 10px;border-radius:12px;border:2px solid #fff6;background:#ffffff22;color:#fff}.ml button:disabled{opacity:.3}
+.ca{width:min(94vw,560px);min-height:90px;font:inherit;font-size:20px;padding:10px;border-radius:14px;border:3px solid #fff6;background:#fff;color:#1a1a1a;resize:none}body.panel main{justify-content:flex-start}#pn.top{justify-content:flex-start;padding-top:6px}
 </style>
 </head>
 <body>
@@ -74,7 +80,19 @@ const ERA=['90-е','2000-е','2010-е','2020-е'];
  const fmt=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0');
  const wupd=()=>{const l=wget(),e=$('wl');if(e)e.innerHTML=l.slice().reverse().map(w=>`<span data-x="${esc(w)}">${esc(w)}<i>✕</i></span>`).join('');const c=$('wcn');if(c)c.textContent=l.length;const m=$('wtm');if(m)m.textContent=S.tr?'⏱ '+fmt(S.tl||0):(S.tl>0?'⏸ '+fmt(S.tl):'');
   if(e)e.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const l2=wget().filter(w=>w!==b.dataset.x);localStorage.setItem(wkey(),JSON.stringify(l2));wsend();wupd()})};
+ const LN=[['one','Убрать неверный'],['half','50 на 50'],['call','Спросить Алису']];
+ const ckey=()=>'bzc-'+T+'-'+t+'-'+S.cs+'-'+(S.ch?S.ch.i:0);
+ const cupd=()=>{const m=$('wtm');if(m)m.textContent=S.tr?'⏱ '+fmt(S.tl||0):(S.tl>0&&S.tl<60?'⏸ '+fmt(S.tl):'');const st2=$('cst'),v=localStorage.getItem(ckey()+'-sent');if(st2)st2.textContent=v?'✅ Отправлено: «'+v+'». Можно исправить и отправить снова.':'Ответ ещё не отправлен'};
  const panel=()=>{const me=S.n[t-1]||'',ot=S.n[2-t]||'';
+  if(S.g==='mill'&&S.step==='play'&&S.ml){const M=S.ml,mine=M.who===-1||M.who===t-1,p=M.pick[M.who===-1?t-1:M.who],lf=M.life[t-1];
+   const head=`<div class="sm">Вопрос ${M.i+1} из ${M.n} · ${M.who===-1?'👥 отвечают обе команды, ваш ответ тайный':mine?'⭐ ваш вопрос':'отвечает «'+esc(ot)+'»'}</div>`;
+   const opts=`<div class="mo">${M.o.map((x,j)=>{const cl=[M.hide.includes(j)?'gone':'',M.show&&j===M.r?'ok':'',M.show&&p===j&&j!==M.r?'bad':'',!M.show&&p===j?'sel':''].join(' ');return `<button data-mj="${j}" class="${cl}" ${!mine||M.show||M.hide.includes(j)?'disabled':''}><b>${'ABCD'[j]}</b><span>${esc(x)}</span></button>`}).join('')}</div>`;
+   const res=M.show&&mine?`<div class="big">${p==null?'Ответа не было':p===M.r?'🎉 Верно!':'😢 Неверно'}</div>`:'';
+   const life=mine&&!M.show?`<div class="ml">${LN.map(([k,l])=>`<button data-ml="${k}" ${lf[k]?'disabled':''}>${l}</button>`).join('')}</div>`:'';
+   return ['m'+JSON.stringify(M)+t,`${head}<div class="mq">${esc(M.q)}</div>${opts}${res}${life}`]}
+  if(S.g==='chgk'&&S.step==='play'&&S.ch){const H=S.ch;
+   if(H.open){const a=H.a||['',''];return ['co'+H.i+JSON.stringify(a),`<div class="sm">Вопрос ${H.i+1} из ${H.n}</div><div class="big">Ответы открыты на экране</div><div class="sm">Ваш ответ:</div><div class="big">${a[t-1]?esc(a[t-1]):'—'}</div>`]}
+   return ['ci'+H.i+S.cs,`<div class="sm">Вопрос ${H.i+1} из ${H.n}${H.i===H.n-1?' · ⬛ чёрный ящик':''}</div><div class="mq">${esc(H.q)}</div><div class="wtm" id="wtm"></div><textarea class="ca" id="cin" placeholder="Ответ команды" maxlength="200"></textarea><button class="bb" id="csend">Отправить ответ</button><div class="sm" id="cst"></div>`,cupd]}
   if(S.g==='word'&&S.step==='play'){const n=wget().length;
    if(S.wres)return ['wr'+S.wr+n,`<div class="big">✅ Слова проверены</div><div class="sm">Отправлено слов: ${n}. Результат на экране.</div>`];
    if(!S.wo)return ['ww'+S.wr,`<div class="big">🧩 Раунд ${S.wr+1}</div><div class="sm">Ждём, когда ведущий откроет слово. Будьте готовы вписывать слова!</div>`];
@@ -90,14 +108,17 @@ const ERA=['90-е','2000-е','2010-е','2020-е'];
   return null};
  function esc(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
  const draw2=draw;draw=()=>{draw2();const p=panel();document.body.classList.toggle('panel',!!p);if(!p){pk='';return}
-  if(S.g!=='lala')stx.textContent=S.bet?'Финал: ставки':S.g==='word'?'Словопазл':'';else stx.textContent='Не надо ля-ля';
-  pn.classList.toggle('top',S.g==='word');if(p[0]===pk){if(p[2])p[2]();return}pk=p[0];pn.innerHTML=p[1];if(p[2])p[2]();
+  if(S.g!=='lala')stx.textContent=S.bet?'Финал: ставки':({word:'Словопазл',mill:'Кто хочет стать Пэкманджанджа?',chgk:'Что? Где? Коза?'})[S.g]||'';else stx.textContent='Не надо ля-ля';
+  pn.classList.toggle('top',['word','mill','chgk'].includes(S.g));if(p[0]===pk){if(p[2])p[2]();return}pk=p[0];pn.innerHTML=p[1];if(p[2])p[2]();
   pn.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{unlock();send({k:'draw',era:+b.dataset.e});pn.innerHTML='<div class="big">⏳ Тянем карточку…</div>';pk='wait'});
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
   on('hd',()=>{hid=true;draw()});on('sh',()=>{hid=false;draw()});
   on('bm',()=>{bv=Math.max(0,bv-1);draw()});on('bp',()=>{bv=Math.min((S.sc&&S.sc[t-1])||0,bv+1);draw()});
   on('bs',()=>{sent=bv;send({k:'bet',v:bv});pn.innerHTML='<div class="big">⏳ Отправляем…</div>';pk='wait2'});
   on('chg',()=>{sent=null;draw()});
+  pn.querySelectorAll('[data-mj]').forEach(b=>b.onclick=()=>{unlock();send({k:'mpick',i:S.ml.i,j:+b.dataset.mj});pn.querySelectorAll('[data-mj]').forEach(x=>x.classList.toggle('sel',x===b))});
+  pn.querySelectorAll('[data-ml]').forEach(b=>b.onclick=()=>{if(!confirm('Использовать подсказку «'+b.textContent+'»? Она одна на всю игру.'))return;send({k:'mlife',i:S.ml.i,l:b.dataset.ml});b.disabled=true});
+  const ci=$('cin');if(ci){ci.value=localStorage.getItem(ckey())||'';ci.oninput=()=>localStorage.setItem(ckey(),ci.value);on('csend',()=>{const v=ci.value.trim();if(!v)return;send({k:'cans',i:S.ch.i,v});localStorage.setItem(ckey()+'-sent',v);try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}cupd()})}
   const wi=$('win');if(wi){const add=()=>{const w=wnorm(wi.value);wi.value='';wi.focus();if(w.length<2)return;const l=wget();if(!l.includes(w)){l.push(w);localStorage.setItem(wkey(),JSON.stringify(l));wsend();try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}}wupd()};
    on('wadd',add);wi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}}}};
  draw();
