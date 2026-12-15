@@ -18,6 +18,19 @@ h1{margin:0;font-size:26px}
 @keyframes pl{to{box-shadow:0 14px 0 #0006,0 0 0 30px #ffd54f33}}
 #net{font-size:14px;opacity:.75}
 .t2{--c:#f5c84c} .t2 #bt{color:#3b2a00}
+#pn{flex:1;width:100%;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+body.panel #bt{display:none}body.panel #pn{display:flex}
+.eras{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(92vw,560px)}
+.eras button,.bb{font:inherit;font-weight:800;font-size:clamp(22px,6vw,34px);padding:18px 8px;border-radius:18px;border:4px solid #fff6;background:linear-gradient(160deg,#c0392b,#7b1fa2);color:#fff;box-shadow:0 6px 0 #0006}
+.eras button:active,.bb:active{transform:translateY(4px);box-shadow:0 2px 0 #0006}
+.card{width:min(92vw,560px);border-radius:20px;background:#fff;color:#1a1a1a;padding:18px;box-shadow:0 8px 0 #0006}
+.card .er{font-size:16px;color:#7b1fa2}.card .sg{font-size:clamp(20px,5.5vw,30px);margin:8px 0}.card .snd{font-size:clamp(40px,13vw,80px);font-weight:900;color:#c0392b;line-height:1.05}
+.card.cov{background:linear-gradient(160deg,#c0392b,#7b1fa2);color:#fff}
+.big{font-size:clamp(22px,6vw,34px)}
+.bet{display:flex;align-items:center;gap:10px}
+.bet button{font:inherit;font-size:34px;font-weight:900;width:64px;height:64px;border-radius:50%;border:3px solid #fff6;background:#fff2;color:#fff}
+.bet output{font-size:72px;font-weight:900;min-width:2.2em}
+.sm{font-size:15px;opacity:.8}
 </style>
 </head>
 <body>
@@ -25,6 +38,7 @@ h1{margin:0;font-size:26px}
 <h1 id="nm">Диванная битва</h1>
 <div id="st">Отсканируйте QR-код с экрана игры</div>
 <button id="bt" disabled>ЖМИ!</button>
+<div id="pn"></div>
 <div id="net">Подключение…</div>
 </main>
 <script src="mqtt.min.js"></script>
@@ -37,22 +51,43 @@ go();return c}
 let BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];try{const b=JSON.parse(localStorage.getItem('bz-brokers')||'null');if(Array.isArray(b)&&b.length)BROKERS=b}catch(e){}
 const h=decodeURIComponent(location.hash.slice(1)),mm=h.match(/^([a-z0-9]{4,20})-([12])$/);
 const $=id=>document.getElementById(id),bt=$('bt'),stx=$('st'),net=$('net'),nm=$('nm');
-let S={mode:'test',win:0,n:['Новогодние шалуны','Дерзкое оливье']},ac=null,last=0;
+let S={mode:'test',win:0,n:['Новогодние шалуны','Дерзкое оливье']},ac=null,last=0,K=null,hid=false,bv=0,sent=null,pk='';const pn=$('pn');
 function tone(f,d,t0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.0001,ac.currentTime+t0);g.gain.exponentialRampToValueAtTime(.25,ac.currentTime+t0+.01);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+t0+d);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t0);o.stop(ac.currentTime+t0+d+.05)}
 function unlock(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
 if(!mm){net.textContent='';}else{
  const room=mm[1],t=+mm[2],T='divbit/'+room;
  if(t===2)document.body.classList.add('t2');
  bt.disabled=false;
- const draw=()=>{const me=S.n[t-1]||'',ot=S.n[2-t]||'';nm.textContent='Капитан «'+me+'»';bt.textContent=me?me.toUpperCase():'ЖМИ!';bt.classList.toggle('win',S.mode==='race'&&S.win===t);bt.classList.toggle('off',S.mode==='race'&&S.win&&S.win!==t);
+ let draw=()=>{const me=S.n[t-1]||'',ot=S.n[2-t]||'';nm.textContent='Капитан «'+me+'»';bt.textContent=me?me.toUpperCase():'ЖМИ!';bt.classList.toggle('win',S.mode==='race'&&S.win===t);bt.classList.toggle('off',S.mode==='race'&&S.win&&S.win!==t);
   stx.textContent=S.mode==='test'?'Проверка кнопок: нажмите, на экране должен прозвучать сигнал':S.win===t?'🎉 Вы нажали первыми!':S.win?'Первыми успели «'+ot+'»':'Жмите, как только ведущий скажет!'};
+const ERA=['90-е','2000-е','2010-е','2020-е'];
+ const send=o=>{o.t=t;o.id=cid+o.k+Date.now()+Math.random().toString(36).slice(2,5);const m=JSON.stringify(o);cl.forEach(c=>c.connected&&c.publish(T+'/p',m))};
+ const panel=()=>{const me=S.n[t-1]||'',ot=S.n[2-t]||'';
+  if(S.g==='lala'){if(S.turn!==t)return ['ot',`<div class="big">🎤 Сейчас поёт команда «${esc(ot)}»</div><div class="sm">Ваша очередь следующая</div>`];
+   const k=K&&K.n===S.ln&&K.s===S.ls?K:null;
+   if(!k)return ['pick',`<div class="big">🎤 Ваша очередь петь!</div><div class="sm">Передайте телефон тому, кто поёт. Выберите эпоху. Команде не показывать!</div><div class="eras">${ERA.map((e,i)=>`<button data-e="${i}">${e}</button>`).join('')}</div>`];
+   return ['card'+(hid?1:0)+k.song,hid?`<div class="card cov"><div class="big">🎴 Карточка спрятана</div></div><button class="bb" id="sh">Показать снова</button>`:`<div class="card"><div class="er">Колода ${esc(k.era)} · команде не показывать!</div><div class="sg">${esc(k.song)}</div><div class="er">Пой только звуком:</div><div class="snd">${esc(k.sound)}</div></div><button class="bb" id="hd">Спрятать</button>`]}
+  if(S.bet){const mx=(S.sc&&S.sc[t-1])||0;if(bv>mx)bv=mx;
+   if(S.got&&S.got[t-1]&&sent!==null)return ['ok'+sent,`<div class="big">🤫 Ставка принята: ${sent}</div><div class="sm">Её увидят только в конце. Можно изменить:</div><button class="bb" id="chg">Изменить ставку</button>`];
+   return ['bet'+mx+'_'+bv,`<div class="big">🤫 Тайная ставка</div><div class="sm">Сколько очков ставите? Можно от 0 до ${mx} (ваш счёт). Соперникам не показывать!</div><div class="bet"><button id="bm">−</button><output>${bv}</output><button id="bp">+</button></div><button class="bb" id="bs">Отправить ставку</button>`]}
+  return null};
+ function esc(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+ const draw2=draw;draw=()=>{draw2();const p=panel();document.body.classList.toggle('panel',!!p);if(!p){pk='';return}
+  if(S.g!=='lala')stx.textContent=S.bet?'Финал: ставки':'';else stx.textContent='Не надо ля-ля';
+  if(p[0]===pk)return;pk=p[0];pn.innerHTML=p[1];
+  pn.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{unlock();send({k:'draw',era:+b.dataset.e});pn.innerHTML='<div class="big">⏳ Тянем карточку…</div>';pk='wait'});
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  on('hd',()=>{hid=true;draw()});on('sh',()=>{hid=false;draw()});
+  on('bm',()=>{bv=Math.max(0,bv-1);draw()});on('bp',()=>{bv=Math.min((S.sc&&S.sc[t-1])||0,bv+1);draw()});
+  on('bs',()=>{sent=bv;send({k:'bet',v:bv});pn.innerHTML='<div class="big">⏳ Отправляем…</div>';pk='wait2'});
+  on('chg',()=>{sent=null;draw()})};
  draw();
  const cid='cap'+t+'_'+Math.random().toString(36).slice(2,9);
  const LOCAL=location.protocol==='http:'&&location.pathname==='/c';
  const cl=(LOCAL?['ws://'+location.host+'/ws']:BROKERS).map(u=>{const c=LOCAL?localClient(u):mqtt.connect(u,{clientId:cid+u.length,clean:true,reconnectPeriod:2000,connectTimeout:8000,keepalive:20});
-  c.on('connect',()=>{c.subscribe(T+'/s');c.publish(T+'/p',JSON.stringify({k:'hi',t,id:cid+Date.now()}));upd()});
+  c.on('connect',()=>{c.subscribe(T+'/s');c.subscribe(T+'/k'+t);c.publish(T+'/p',JSON.stringify({k:'hi',t,id:cid+Date.now()}));upd()});
   c.on('close',upd);c.on('offline',upd);
-  c.on('message',(tp,m)=>{try{const d=JSON.parse(m.toString());if(d&&d.mode){S=d;draw()}}catch(e){}});return c});
+  c.on('message',(tp,m)=>{try{const d=JSON.parse(m.toString());if(tp===T+'/k'+t){if(d&&d.song&&(!K||K.song!==d.song||K.n!==d.n||K.s!==d.s)){K=d;hid=false;try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}draw()}return}if(d&&d.mode){const ln=S.ln,g=S.g;S=d;if(S.g!=='tail'||!S.bet){}if(S.got&&!S.got[t-1])sent=null;if(g!==S.g||ln!==S.ln)hid=false;draw()}}catch(e){}});return c});
  function upd(){const n=cl.filter(c=>c.connected).length;net.textContent=n?'✅ На связи с игрой':(LOCAL?'⚠️ Нет связи с телефоном ведущего — проверьте Wi-Fi':'⚠️ Нет связи — проверьте интернет');}
  setInterval(()=>{const id=cid+'h'+Date.now();cl.forEach(c=>c.connected&&c.publish(T+'/p',JSON.stringify({k:'hi',t,id})))},20000);
  const press=e=>{e.preventDefault();unlock();const now=Date.now();if(now-last<350)return;last=now;
