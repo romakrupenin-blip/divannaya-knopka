@@ -80,16 +80,18 @@ const ERA=['90-е','2000-е','2010-е','2020-е'];
  const fmt=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0');
  const wupd=()=>{const l=wget(),e=$('wl');if(e)e.innerHTML=l.slice().reverse().map(w=>`<span data-x="${esc(w)}">${esc(w)}<i>✕</i></span>`).join('');const c=$('wcn');if(c)c.textContent=l.length;const m=$('wtm');if(m)m.textContent=S.tr?'⏱ '+fmt(S.tl||0):(S.tl>0?'⏸ '+fmt(S.tl):'');
   if(e)e.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const l2=wget().filter(w=>w!==b.dataset.x);localStorage.setItem(wkey(),JSON.stringify(l2));wsend();wupd()})};
- const LN=[['one','Убрать неверный'],['half','50 на 50'],['call','Спросить Алису']];
+ const LN=[['err','Право на ошибку'],['half','50 на 50'],['call','Спросить Алису'],['spy','🕵️ Шпион'],['dbl','×2 Удвоение']];
  const ckey=()=>'bzc-'+T+'-'+t+'-'+S.cs+'-'+(S.ch?S.ch.i:0);
  const cupd=()=>{const m=$('wtm');if(m)m.textContent=S.tr?'⏱ '+fmt(S.tl||0):(S.tl>0&&S.tl<60?'⏸ '+fmt(S.tl):'');const st2=$('cst'),v=localStorage.getItem(ckey()+'-sent');if(st2)st2.textContent=v?'✅ Отправлено: «'+v+'». Можно исправить и отправить снова.':'Ответ ещё не отправлен'};
  const panel=()=>{const me=S.n[t-1]||'',ot=S.n[2-t]||'';
-  if(S.g==='mill'&&S.step==='play'&&S.ml){const M=S.ml,mine=M.who===-1||M.who===t-1,p=M.pick[M.who===-1?t-1:M.who],lf=M.life[t-1];
+  if(S.g==='mill'&&S.step==='play'&&S.ml){const M=S.ml;if(M.spy&&M.spy.t!==t-1&&!M.show){const tp=M.spy.tip;return ['ms'+M.i+tp+JSON.stringify(M.hide),`<div class="big">🕵️ Соперники взяли «Шпиона»!</div><div class="sm">Подскажите им ответ. Можно честно, можно соврать 😉</div><div class="mq">${esc(M.q)}</div><div class="mo">${M.o.map((x,j)=>`<button data-ms="${j}" class="${M.hide.includes(j)?'gone':''} ${tp===j?'sel':''}" ${M.hide.includes(j)?'disabled':''}><b>${'ABCD'[j]}</b><span>${esc(x)}</span></button>`).join('')}</div>${tp!=null?'<div class="sm">Подсказка отправлена, можно поменять</div>':''}`]}const mine=M.who===-1||M.who===t-1,p=M.pick[M.who===-1?t-1:M.who],lf=M.life[t-1];
    const head=`<div class="sm">Вопрос ${M.i+1} из ${M.n} · ${M.who===-1?'👥 отвечают обе команды, ваш ответ тайный':mine?'⭐ ваш вопрос':'отвечает «'+esc(ot)+'»'}</div>`;
    const opts=`<div class="mo">${M.o.map((x,j)=>{const cl=[M.hide.includes(j)?'gone':'',M.show&&j===M.r?'ok':'',M.show&&p===j&&j!==M.r?'bad':'',!M.show&&p===j?'sel':''].join(' ');return `<button data-mj="${j}" class="${cl}" ${!mine||M.show||M.hide.includes(j)?'disabled':''}><b>${'ABCD'[j]}</b><span>${esc(x)}</span></button>`}).join('')}</div>`;
+   const sp2=!M.show&&mine&&M.spy&&M.spy.t===t-1?`<div class="sm" style="font-size:18px">${M.spy.tip==null?'🕵️ Ждём подсказку соперников…':'🕵️ Соперники советуют: <b>'+'ABCD'[M.spy.tip]+'</b>. Верить или нет?'}</div>`:'',db=mine&&M.dbl&&M.dbl.on[t-1]?`<div class="sm" style="font-size:18px">${M.dbl.ap[t-1]==null?'×2 Удвоение: верно +2, неверно −2':M.dbl.ap[t-1]>0?'×2 Удвоение: +2 🎉':'×2 Удвоение: −2'}</div>`:'';
+   const rt=!M.show&&mine&&M.retry&&M.retry[t-1]&&p==null?`<div class="big" style="color:#ffb3c1">❌ Неверно! Право на ошибку: выберите другой ответ</div>`:'',on2=!M.show&&mine&&M.er&&M.er[t-1]?`<div class="sm">🛟 Право на ошибку включено</div>`:'';
    const res=M.show&&mine?`<div class="big">${p==null?'Ответа не было':p===M.r?'🎉 Верно!':'😢 Неверно'}</div>`:'';
-   const life=mine&&!M.show?`<div class="ml">${LN.map(([k,l])=>`<button data-ml="${k}" ${lf[k]?'disabled':''}>${l}</button>`).join('')}</div>`:'';
-   return ['m'+JSON.stringify(M)+t,`${head}<div class="mq">${esc(M.q)}</div>${opts}${res}${life}`]}
+   const life=mine&&!M.show?`<div class="ml">${LN.map(([k,l])=>`<button data-ml="${k}" ${lf[k]||(k==='err'&&p!=null)?'disabled':''}>${l}</button>`).join('')}</div>`:'';
+   return ['m'+JSON.stringify(M)+t,`${head}<div class="mq">${esc(M.q)}</div>${rt}${sp2}${opts}${on2}${db}${res}${life}`]}
   if(S.g==='chgk'&&S.step==='play'&&S.ch){const H=S.ch;
    if(H.open){const a=H.a||['',''];return ['co'+H.i+JSON.stringify(a),`<div class="sm">Вопрос ${H.i+1} из ${H.n}</div><div class="big">Ответы открыты на экране</div><div class="sm">Ваш ответ:</div><div class="big">${a[t-1]?esc(a[t-1]):'—'}</div>`]}
    return ['ci'+H.i+S.cs,`<div class="sm">Вопрос ${H.i+1} из ${H.n}${H.i===H.n-1?' · ⬛ чёрный ящик':''}</div><div class="mq">${esc(H.q)}</div><div class="wtm" id="wtm"></div><textarea class="ca" id="cin" placeholder="Ответ команды" maxlength="200"></textarea><button class="bb" id="csend">Отправить ответ</button><div class="sm" id="cst"></div>`,cupd]}
@@ -117,6 +119,7 @@ const ERA=['90-е','2000-е','2010-е','2020-е'];
   on('bs',()=>{sent=bv;send({k:'bet',v:bv});pn.innerHTML='<div class="big">⏳ Отправляем…</div>';pk='wait2'});
   on('chg',()=>{sent=null;draw()});
   pn.querySelectorAll('[data-mj]').forEach(b=>b.onclick=()=>{unlock();send({k:'mpick',i:S.ml.i,j:+b.dataset.mj});pn.querySelectorAll('[data-mj]').forEach(x=>x.classList.toggle('sel',x===b))});
+  pn.querySelectorAll('[data-ms]').forEach(b=>b.onclick=()=>{send({k:'mspy',i:S.ml.i,j:+b.dataset.ms});pn.querySelectorAll('[data-ms]').forEach(x=>x.classList.toggle('sel',x===b))});
   pn.querySelectorAll('[data-ml]').forEach(b=>b.onclick=()=>{if(!confirm('Использовать подсказку «'+b.textContent+'»? Она одна на всю игру.'))return;send({k:'mlife',i:S.ml.i,l:b.dataset.ml});b.disabled=true});
   const ci=$('cin');if(ci){ci.value=localStorage.getItem(ckey())||'';ci.oninput=()=>localStorage.setItem(ckey(),ci.value);on('csend',()=>{const v=ci.value.trim();if(!v)return;send({k:'cans',i:S.ch.i,v});localStorage.setItem(ckey()+'-sent',v);try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}cupd()})}
   const wi=$('win');if(wi){const add=()=>{const w=wnorm(wi.value);wi.value='';wi.focus();if(w.length<2)return;const l=wget();if(!l.includes(w)){l.push(w);localStorage.setItem(wkey(),JSON.stringify(l));wsend();try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}}wupd()};
